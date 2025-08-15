@@ -4,6 +4,7 @@
 
 #include <ssdef.h>
 #include <descrip.h>
+#include <str$routines.h>
 
 #include "vms_simple_stomp.h"
 
@@ -12,37 +13,7 @@ static void print(char *msg)
    printf("%s\n", msg);
 }
 
-static char *in_cstr(struct dsc$descriptor *s)
-{
-    int slen, ix;
-    char *sptr, *res;
-    if(s->dsc$b_class == DSC$K_CLASS_S || s->dsc$b_class == DSC$K_CLASS_D)
-    {
-        slen = s->dsc$w_length;
-        sptr = s->dsc$a_pointer;
-    }
-    else if(s->dsc$b_class == DSC$K_CLASS_VS) 
-    {
-        slen = *((short int *)s->dsc$a_pointer);
-        sptr = s->dsc$a_pointer + sizeof(short int);
-    }
-    else
-    {
-        fprintf(stderr, "Unsupported descriptor class: %d\n", s->dsc$b_class);
-        exit(SS$_ABORT);
-    }
-    res = malloc(slen + 1);
-    strncpy(res, sptr, slen);
-    res[slen] = 0;
-    /* trim traling whitespace */
-    ix = slen - 1;
-    while(ix >= 0 && (res[ix] == ' ' || res[ix] == 0))
-    {
-        res[ix] = 0;
-        ix--;
-    }
-    return res;
-}
+#include "cstr.c"
 
 void vms_simple_stomp_debug(int *debug)
 {
@@ -110,24 +81,44 @@ int vms_simple_stomp_unsub(simple_stomp_t *ctx, struct dsc$descriptor *qname)
 
 int vms_simple_stomp_readone(simple_stomp_t *ctx, struct dsc$descriptor *msg, int *msglen)
 {
-    int stat;
-    stat = simple_stomp_readone(ctx, msg->dsc$a_pointer);
-    *msglen = strlen(msg->dsc$a_pointer);
+    int stat, len;
+    char *temp;
+    len = out_maxlen(msg);
+    temp = malloc(len + 1);
+    stat = simple_stomp_readone(ctx, temp);
+    out_cstr(temp, msg);
+    if(msglen != NULL) *msglen = strlen(temp);
+    free(temp);
     return stat;
+}
+
+int vms_simple_stomp_readone0(simple_stomp_t *ctx, struct dsc$descriptor *msg)
+{
+    return vms_simple_stomp_readone(ctx, msg, NULL);
 }
 
 int vms_simple_stomp_read(simple_stomp_t *ctx, struct dsc$descriptor *qname, struct dsc$descriptor *msg, int *msglen)
 {
-    int stat;
-    char *qname2;
+    int stat, len;
+    char *qname2, *temp;
+    len = out_maxlen(msg);
     qname2 = in_cstr(qname);
-    stat = simple_stomp_read(ctx, qname2, msg->dsc$a_pointer);
-    *msglen = strlen(msg->dsc$a_pointer);
+    temp = malloc(len + 1);
+    stat = simple_stomp_read(ctx, qname2, temp);
+    out_cstr(temp, msg);
+    if(msglen != NULL) *msglen = strlen(temp);
     free(qname2);
+    free(temp);
     return stat;
+}
+
+int vms_simple_stomp_read0(simple_stomp_t *ctx, struct dsc$descriptor *qname, struct dsc$descriptor *msg)
+{
+    return vms_simple_stomp_read(ctx, qname, msg, NULL);
 }
 
 int vms_simple_stomp_close(simple_stomp_t *ctx)
 {
     return simple_stomp_close(ctx);
 }
+

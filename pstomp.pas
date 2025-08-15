@@ -44,6 +44,15 @@ function stomp_read(%REF ctx : stomp_ctx;
                     %STDESCR msg : packed array [l2..u2:integer] of char;
                     %REF msglen : integer) : integer; extern;
 
+[external('VMS_SIMPLE_STOMP_READONE0')]
+function stomp_vreadone(%REF ctx : stomp_ctx;
+                        %DESCR msg : pstr) : integer; extern;
+
+[external('VMS_SIMPLE_STOMP_READ0')]
+function stomp_vread(%REF ctx : stomp_ctx;
+                     %STDESCR qname : packed array [l1..u1:integer] of char;
+                     %DESCR msg : pstr) : integer; extern;
+
 [external('VMS_SIMPLE_STOMP_CLOSE')]
 function stomp_close(%REF ctx : stomp_ctx) : integer; extern;
 
