@@ -1,0 +1,4 @@
+pstomp and vms_simple_stomp is written by me and under Apache 2.0 license.
+
+simple_stomp is not created by me, but I have modified the code. I found the
+code somewhere on the internet (Github I think), but I cannot find the location.
